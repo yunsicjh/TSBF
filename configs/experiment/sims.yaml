@@ -1,0 +1,82 @@
+
+# @package _global_
+
+# SIMS (CH-SIMS) Experiment Configuration
+
+defaults:
+  - override /data: sims.yaml
+  - override /model: msa.yaml
+  - override /callbacks: default.yaml
+  - override /trainer: default.yaml
+  - override /logger: wandb.yaml
+
+# Experiment metadata
+task_name: "sims_sentiment_analysis"
+tags: ["sims", "ch-sims", "chinese", "multimodal", "sentiment"]
+seed: 12
+
+# Model-specific overrides for SIMS dataset
+model:
+  optimizer:
+    lr: 5e-5  
+
+  scheduler:
+    num_warmup_steps: 10  # Will be calculated based on dataset
+    num_training_steps: 100  # Will be calculated based on dataset
+  
+  model_config:
+    fusion_depth: 2  
+    
+    text_encoder:
+      pretrained_model_name: "bert-base-chinese"  # Chinese BERT for SIMS
+      cache_dir: ${paths.root_dir}/pre_models/bert-base-chinese
+    vision_encoder:
+      input_dim: 709 
+      num_patches: 55  
+      v_num_layers: 2  
+    
+    audio_encoder:
+      input_dim: 33
+      num_patches: 400
+      a_num_layers: 2  
+    
+    htbf:
+      depth: 2  
+
+# Data-specific settings
+data:
+  batch_size: 16  # 16 for MOSI, CH-SIMS (24G memory)
+  num_workers: 4
+
+# Trainer overrides
+trainer:
+  max_epochs: 50  
+  check_val_every_n_epoch: 1
+  
+# Callbacks
+callbacks:
+  model_checkpoint:
+    monitor: "val/mae"
+    mode: "min"
+    save_top_k: 1
+    save_last: true
+    verbose: true
+    
+  early_stopping:
+    monitor: "val/mae"
+    mode: "min"
+    patience: 10
+    min_delta: 0.0001
+
+# Logger
+logger:
+  wandb:
+    project: "MSA"
+    tags: ${tags}
+    group: "sims"
+    name: "${task_name}"
+
+# Paths
+paths:
+  output_dir: ${paths.log_dir}/${task_name}
+  work_dir: ${hydra:runtime.cwd}

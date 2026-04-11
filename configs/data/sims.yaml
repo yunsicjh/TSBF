@@ -1,0 +1,14 @@
+_target_: src.data.sims_datamodule.SIMSDataModule
+
+# 数据文件路径
+data_dir: ${paths.data_dir}/SIMS/sims_data.pkl
+
+# 批处理大小
+batch_size: 64
+
+# 是否在训练时使用基于相似度矩阵的负采样
+use_similarity: True
+
+# DataLoader 的标准参数
+num_workers: 0
+pin_memory: False

@@ -1,0 +1,15 @@
+_target_: src.data.mosei_datamodule.MOSEIDataModule
+
+# 数据文件路径
+data_dir: ${paths.data_dir}/MOSEI/mosei_data.pkl
+
+# 批处理大小
+batch_size: 32
+
+# 是否在训练时使用基于相似度矩阵的负采样
+# 这对于对比学习是必需的
+use_similarity: True
+
+# DataLoader 的标准参数
+num_workers: 0
+pin_memory: False

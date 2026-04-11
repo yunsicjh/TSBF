@@ -1,0 +1,79 @@
+
+_target_: src.models.msa.MSALitModule
+
+# --- 1. 优化器配置 ---
+# 这部分配置将作为 `optimizer` 参数传递给 LitModule 的 __init__
+optimizer:
+  _target_: torch.optim.AdamW
+  _partial_: true 
+  lr: 5e-5
+  weight_decay: 1e-3
+
+# --- 2. 调度器配置 ---
+scheduler:
+  _target_: transformers.optimization.get_linear_schedule_with_warmup
+  _partial_: true 
+  num_warmup_steps: 10  # Will be calculated based on dataset
+  num_training_steps: 100  # Will be calculated based on dataset
+
+# --- 3. 模型结构配置 ---
+model_config:
+  # Global model parameters
+  encoder_fea_dim: 128
+  d_model: 128
+  d_model_out: 512
+  drop_out: 0.0
+  fusion_depth: 2  # 2 for MOSI/SIMS, 3 for MOSEI
+  heat: 0.5  # Temperature for contrastive learning
+
+  # Text encoder configuration
+  text_encoder:
+    pretrained_model_name: "bert-base-uncased" # "bert-base-chinese" for SIMS
+    proj_dim: 128
+    proj_num_layers: 2
+    trainable: true  # Whether to fine-tune the text encoder
+
+  # Vision encoder configuration
+  vision_encoder:
+    input_dim: ???  # 这个值需要根据数据集中的视觉特征维度来设置，在实验配置中覆盖
+    num_patches: ???  # 这个值需要根据数据集中的视觉特征序列长度来设置，在实验配置中覆盖
+    tf_hidden_dim: 128  
+    proj_fea_dim: 128  
+    nhead: 8  # vision_nhead 
+    v_num_layers: ???  # 2 for MOSI, CH-SIMS,4 for MOSEI, 在实验配置中覆盖
+    dim_feedforward: 256  # encoder_fea_dim * 2
+    v_dropout: 0.1  # v_drop_out
+    trainable: true  # Whether to fine-tune the vision encoder
+
+  # Audio encoder configuration
+  audio_encoder:
+    input_dim: ???  # 这个值需要根据数据集中的音频特征维度来设置，在实验配置中覆盖
+    num_patches: ???  # 这个值需要根据数据集中的音频特征序列长度来设置，在实验配置中覆盖
+    tf_hidden_dim: 128
+    proj_fea_dim: 128
+    nhead: 8  # audio_nhead
+    a_num_layers: ???  # 2 for MOSI, CH-SIMS,4 for MOSEI, 在实验配置中覆盖
+    dim_feedforward: 256  # encoder_fea_dim * 2
+    a_dropout: 0.1  # a_drop_out
+    trainable: true  # Whether to fine-tune the audio encoder
+
+  # Temporal alignment module configuration
+  temporal_alignment:
+    dim: 128
+    heads: 8
+    ffn_hidden_dim: 128
+    dropout: 0.1
+
+  #Hierarchical Token-Pooling Bottleneck Fusion configuration
+  htbf:
+    d_model: 128
+    n_heads: 8
+    ffn_dim: 512
+    htbf_dropout: 0.0  # htbf_drop_out
+    depth: ？？？  # htbf_depth, 2 for MOSI/SIMS, 3 for MOSEI, 在实验配置中覆盖
+   
+# --- 4. 数据集特定配置 ---
+# 这部分配置将作为 `data_config` 参数传递给 LitModule 的 __init__
+# 我们可以在实验配置中覆盖这里的默认值
+num_classes: 1  # 1 表示回归任务，>1 表示分类任务
+use_similarity: true  # 是否使用对比学习

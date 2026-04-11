@@ -1,0 +1,83 @@
+# @package _global_
+
+# MOSEI Experiment Configuration
+
+defaults:
+  - override /data: mosei.yaml
+  - override /model: msa.yaml
+  - override /callbacks: default.yaml
+  - override /trainer: default.yaml
+  - override /logger: wandb.yaml
+  
+
+# Experiment metadata
+task_name: "mosei_sentiment_analysis"
+tags: ["mosei", "multimodal", "sentiment"]
+seed: 12
+
+# Model-specific overrides for MOSEI dataset
+model:
+  optimizer:
+    lr: 2e-5  
+
+  scheduler:
+    num_warmup_steps: 10  # Will be calculated based on dataset
+    num_training_steps: 100  # Will be calculated based on dataset
+  
+  model_config:
+    fusion_depth: 3  
+    
+    text_encoder:
+      pretrained_model_name: "bert-base-uncased"  # English BERT for MOSEI
+      cache_dir: ${paths.root_dir}/pre_models/bert-base-uncased
+    
+    vision_encoder:
+      input_dim: 35  
+      num_patches: 500  
+      v_num_layers: 4  
+    
+    audio_encoder:
+      input_dim: 74
+      num_patches: 500
+      a_num_layers: 4  
+    
+    htbf:
+      depth: 3  
+
+# Data-specific settings
+data:
+  batch_size: 8   # 8 for MOSEI (24G memory)
+  num_workers: 4
+
+# Trainer overrides
+trainer:
+  max_epochs: 50  
+  check_val_every_n_epoch: 1
+  
+# Callbacks
+callbacks:
+  model_checkpoint:
+    monitor: "val/mae"
+    mode: "min"
+    save_top_k: 1
+    save_last: true
+    verbose: true
+    
+  early_stopping:
+    monitor: "val/mae"
+    mode: "min"
+    patience: 10
+    min_delta: 0.0001
+
+# Logger
+logger:
+  wandb:
+    project: "MSA"
+    tags: ${tags}
+    group: "mosei"
+    name: "${task_name}"
+
+# Paths
+paths:
+  output_dir: ${paths.log_dir}/${task_name}
+  work_dir: ${hydra:runtime.cwd}
